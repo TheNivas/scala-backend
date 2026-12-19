@@ -5,7 +5,7 @@
 | Layer | Chosen Technology | Exact Version | Why We Chose It |
 |---|---|---|---|
 | Language | Scala 2.13 | 2.13.16 | Strong static type system, ADTs (`sealed trait`), immutability, mature Play 2.9 / Akka 2.6 ecosystem. |
-| Runtime | Java LTS | 21 | Modern G1GC/ZGC, container-aware memory flags (`MaxRAMPercentage=75.0`). |
+| Runtime | Java LTS | 25 | Modern G1GC/ZGC, container-aware memory flags (`MaxRAMPercentage=75.0`). |
 | Web Framework | Play Framework | 2.9.6 | Non-blocking Akka HTTP core, Akka Streams `BodyParser`/`Accumulator`, modular `.routes` compiler, Guice DI. |
 | Concurrency | Akka Actors & Streams | 2.6.20 | Explicit Reactive Streams backpressure, `OneForOneStrategy` supervision, `KillSwitch`. Isolated under `app/actors` & `app/streams` for future Apache Pekko migration. |
 | Primary DB | PostgreSQL | 16 | ACID transactions, `FOR UPDATE SKIP LOCKED` durable job queues, `ON CONFLICT DO NOTHING` idempotency, JSONB, partial indexes. |

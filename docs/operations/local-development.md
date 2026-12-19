@@ -1,7 +1,7 @@
 # Local Development Guide
 
 ## Prerequisites
-- Java 21 LTS (Temurin)
+- Java 25 LTS (Temurin)
 - sbt 1.10.7
 - Docker & Docker Compose v2
 
