@@ -1,0 +1,43 @@
+###
+#  summary: List platform RBAC roles
+#  description: Requires privilege 'rbac:manage'.
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Available roles
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.RolesListResponse'
+#    403:
+#      description: Forbidden
+###
+GET     /roles                        com.platform.controllers.AdminRbacController.listRoles
+
+###
+#  summary: Assign role to user
+#  description: Grants a role to target user and writes an immutable audit_logs entry. Requires privilege 'rbac:manage'.
+#  consumes:
+#    - application/json
+#  produces:
+#    - application/json
+#  parameters:
+#    - name: body
+#      description: Role to assign
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.AssignRoleRequest'
+#  responses:
+#    200:
+#      description: Role assigned
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.AssignRoleResponse'
+###
+POST    /users/:userId/roles          com.platform.controllers.AdminRbacController.assignRole(userId: java.util.UUID)
+
+###
+#  summary: Revoke role from user
+#  description: Removes role assignment and logs to audit_logs. Requires privilege 'rbac:manage'.
+#  responses:
+#    204:
+#      description: Role revoked
+###
+DELETE  /users/:userId/roles/:roleName com.platform.controllers.AdminRbacController.revokeRole(userId: java.util.UUID, roleName: String)
