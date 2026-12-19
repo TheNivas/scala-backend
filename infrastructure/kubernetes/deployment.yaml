@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scala-backend-platform
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: scala-backend-platform
+  template:
+    metadata:
+      labels:
+        app: scala-backend-platform
+    spec:
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: app
+          image: ghcr.io/org/scala-backend-platform:1.0.0
+          ports:
+            - containerPort: 9000
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "512Mi"
+            limits:
+              cpu: "2000m"
+              memory: "1536Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 9000
+            initialDelaySeconds: 15
+            periodSeconds: 10
