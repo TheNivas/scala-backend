@@ -1,0 +1,42 @@
+###
+#  summary: Initiate Keycloak OIDC login
+#  description: Generates PKCE S256 challenge, state, and nonce and redirects browser to Keycloak.
+#  responses:
+#    303:
+#      description: Redirect to Keycloak authorization endpoint
+###
+GET     /login                        com.platform.controllers.OidcAuthController.login
+
+###
+#  summary: OIDC callback
+#  description: Exchanges authorization code with PKCE verifier and establishes a server-side browser session.
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Browser session created
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.OidcStatusResponse'
+###
+GET     /callback                     com.platform.controllers.OidcAuthController.callback(code: Option[String], state: Option[String])
+
+###
+#  summary: Current browser session identity
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Active browser session
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.OidcMeResponse'
+###
+GET     /me                           com.platform.controllers.OidcAuthController.me
+
+###
+#  summary: Browser logout
+#  description: Discards PLATFORM_SID cookie and terminates browser session.
+#  responses:
+#    204:
+#      description: Logged out
+###
+POST    /logout                       com.platform.controllers.OidcAuthController.logout

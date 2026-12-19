@@ -1,0 +1,15 @@
+{
+  "realm": "scala-platform",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "scala-platform-web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "dev-keycloak-client-secret",
+      "redirectUris": ["http://localhost:9000/auth/oidc/callback"],
+      "standardFlowEnabled": true
+    }
+  ]
+}
