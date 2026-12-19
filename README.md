@@ -6,8 +6,8 @@ Production-grade **Scala 2.13.16 / Play Framework 2.9.6** modular monolith demon
 
 | Component | Version |
 |---|---|
-| Scala / JDK / sbt | Scala 2.13.16, Java 21 LTS, sbt 1.10.7 |
-| Web & Concurrency | Play Framework 2.9.6, Akka 2.6.20 (Actors & Streams, Apache 2.0) |
+| Scala / JDK / sbt | Scala 2.13.16, Java 25 LTS, sbt 1.10.7 |
+| Web & Concurrency | Play Framework 2.9.6, Akka 2.6.21 (Actors & Streams, Apache 2.0) |
 | Database | PostgreSQL 16 (JDBC `42.7.5`), Play Slick 5.4.0 (Lifted + Plain SQL + JDBC Batch), HikariCP 5.1.0 |
 | Object Storage | AWS SDK for Java v2 S3 (`2.61.1`), Local HMAC Streaming, MinIO |
 | Cache & Rate Limit | Redis 7, Lettuce `6.5.2.RELEASE` (Atomic Lua Token Bucket) |

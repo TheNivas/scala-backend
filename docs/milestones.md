@@ -16,4 +16,4 @@
 | M12 | GitHub Actions CI, Security & Release | Implemented (unverified locally) |
 | M13 | Multi-Stage Dockerfile, Compose & K8s | Implemented (unverified locally) |
 
-> **Note:** Compilation and test execution require local JDK 21, sbt 1.10.7, and Docker.
+> **Note:** Compilation and test execution require local JDK 25, sbt 1.10.7, and Docker.
