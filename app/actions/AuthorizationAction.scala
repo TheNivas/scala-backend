@@ -7,18 +7,14 @@ import play.api.mvc.{ActionFilter, Result}
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
-/**
- * Composable Play ActionFilter for declarative Privilege-based authorization.
- *
- * Usage:
- *   (authAction andThen permissionAction.checkUserPermission(Seq(Privilege.JobsSubmit)))
- *     .async(parse.json) { implicit request =>
- *       request.body.validate[SubmitJobRequest].fold(...)
- *     }
- */
+/** Composable Play ActionFilter for declarative Privilege-based authorization.
+  *
+  * Usage: (authAction andThen permissionAction.checkUserPermission(Seq(Privilege.JobsSubmit)))
+  * .async(parse.json) { implicit request => request.body.validate[SubmitJobRequest].fold(...) }
+  */
 @Singleton
 class AuthorizationAction @Inject() (
-  errorHandler: ProblemDetailsErrorHandler
+    errorHandler: ProblemDetailsErrorHandler
 )(implicit ec: ExecutionContext) {
 
   /** Requires the principal to hold ALL specified privileges. */

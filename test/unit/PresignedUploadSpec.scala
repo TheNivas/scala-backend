@@ -13,9 +13,13 @@ import java.time.Instant
 import java.util.UUID
 import scala.concurrent.duration._
 
-class PresignedUploadSpec extends AnyFlatSpec with Matchers with ScalaFutures with BeforeAndAfterAll {
-  private val system     = ActorSystem("PresignedUploadSpec")
-  private val blockingEc = new BlockingExecutionContext(system)
+class PresignedUploadSpec
+    extends AnyFlatSpec
+    with Matchers
+    with ScalaFutures
+    with BeforeAndAfterAll {
+  private val system                                   = ActorSystem("PresignedUploadSpec")
+  private val blockingEc                               = new BlockingExecutionContext(system)
   override implicit val patienceConfig: PatienceConfig = PatienceConfig(3.seconds, 50.millis)
 
   private val cfg = Configuration(
@@ -35,20 +39,25 @@ class PresignedUploadSpec extends AnyFlatSpec with Matchers with ScalaFutures wi
     val ownerId  = UUID.randomUUID()
     val now      = Instant.parse("2026-12-19T10:00:00Z")
 
-    val ticket = service.generatePresignedUpload(uploadId, ownerId, "text/csv", 1024L * 1024L, now).futureValue
-    val sig    = ticket.uploadUrl.split("sig=")(1)
-    val exp    = ticket.expiresAt.getEpochSecond
+    val ticket =
+      service.generatePresignedUpload(uploadId, ownerId, "text/csv", 1024L * 1024L, now).futureValue
+    val sig = ticket.uploadUrl.split("sig=")(1)
+    val exp = ticket.expiresAt.getEpochSecond
 
-    service.verifyPresignedSignature(uploadId, "text/csv", 1024L * 1024L, exp, sig, now.plusSeconds(60)).isRight shouldBe true
+    service
+      .verifyPresignedSignature(uploadId, "text/csv", 1024L * 1024L, exp, sig, now.plusSeconds(60))
+      .isRight shouldBe true
   }
 
   it should "issue and verify a valid HMAC multipart part presigned URL" in {
     val uploadId = UUID.randomUUID()
     val now      = Instant.parse("2026-12-19T10:00:00Z")
 
-    val ticket = service.generatePresignedPartUrl(uploadId, "uploads/u/f.bin", "local-mpu-1", partNumber = 3, now).futureValue
-    val sig    = ticket.uploadUrl.split("sig=")(1)
-    val exp    = ticket.expiresAt.getEpochSecond
+    val ticket = service
+      .generatePresignedPartUrl(uploadId, "uploads/u/f.bin", "local-mpu-1", partNumber = 3, now)
+      .futureValue
+    val sig = ticket.uploadUrl.split("sig=")(1)
+    val exp = ticket.expiresAt.getEpochSecond
 
     service.verifyPartSignature(uploadId, 3, exp, sig, now.plusSeconds(30)).isRight shouldBe true
     service.verifyPartSignature(uploadId, 4, exp, sig, now.plusSeconds(30)).isLeft shouldBe true

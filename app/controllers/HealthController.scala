@@ -11,9 +11,9 @@ import scala.concurrent.ExecutionContext
 
 @Singleton
 class HealthController @Inject() (
-  cc: ControllerComponents,
-  jobRepository: JobRepository,
-  redisRateLimiter: RedisRateLimiter
+    cc: ControllerComponents,
+    jobRepository: JobRepository,
+    redisRateLimiter: RedisRateLimiter
 )(implicit ec: ExecutionContext)
     extends AbstractController(cc) {
 

@@ -13,13 +13,13 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class JobWorkerLifecycle @Inject() (
-  system: ActorSystem,
-  config: Configuration,
-  jobRepository: JobRepository,
-  storageService: ObjectStorageService,
-  pipeline: JobStreamPipeline,
-  metrics: MetricsRegistry,
-  lifecycle: ApplicationLifecycle
+    system: ActorSystem,
+    config: Configuration,
+    jobRepository: JobRepository,
+    storageService: ObjectStorageService,
+    pipeline: JobStreamPipeline,
+    metrics: MetricsRegistry,
+    lifecycle: ApplicationLifecycle
 )(implicit ec: ExecutionContext) {
 
   private val poller: ActorRef = system.actorOf(

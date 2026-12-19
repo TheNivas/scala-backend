@@ -14,7 +14,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class SlickJobRepository @Inject() (
-  protected val dbConfigProvider: DatabaseConfigProvider
+    protected val dbConfigProvider: DatabaseConfigProvider
 )(implicit ec: ExecutionContext)
     extends JobRepository
     with HasDatabaseConfigProvider[JdbcProfile]
@@ -81,9 +81,18 @@ class SlickJobRepository @Inject() (
   }
 
   override def findById(id: UUID): Future[Option[BackgroundJob]] =
-    db.run(sql"""SELECT #$jobSelectCols FROM background_jobs WHERE id = ${id.toString}::uuid""".as[BackgroundJob].headOption)
+    db.run(
+      sql"""SELECT #$jobSelectCols FROM background_jobs WHERE id = ${id.toString}::uuid"""
+        .as[BackgroundJob]
+        .headOption
+    )
 
-  override def list(ownerId: Option[UUID], status: Option[JobStatus], limit: Int, offset: Int): Future[Seq[BackgroundJob]] = {
+  override def list(
+      ownerId: Option[UUID],
+      status: Option[JobStatus],
+      limit: Int,
+      offset: Int
+  ): Future[Seq[BackgroundJob]] = {
     val ownerParam  = ownerId.map(_.toString)
     val statusParam = status.map(_.wireValue)
     val safeLimit   = math.min(math.max(limit, 1), 100)
@@ -99,7 +108,10 @@ class SlickJobRepository @Inject() (
   }
 
   /** Atomic job claiming via PostgreSQL FOR UPDATE SKIP LOCKED with fencing version bump. */
-  override def claimNextJob(workerId: String, leaseDurationSeconds: Int): Future[Option[BackgroundJob]] = {
+  override def claimNextJob(
+      workerId: String,
+      leaseDurationSeconds: Int
+  ): Future[Option[BackgroundJob]] = {
     val action = sql"""
       WITH candidate AS (
         SELECT id FROM background_jobs
@@ -124,7 +136,12 @@ class SlickJobRepository @Inject() (
     db.run(action.transactionally)
   }
 
-  override def renewLease(jobId: UUID, workerId: String, expectedVersion: Long, leaseDurationSeconds: Int): Future[Boolean] = {
+  override def renewLease(
+      jobId: UUID,
+      workerId: String,
+      expectedVersion: Long,
+      leaseDurationSeconds: Int
+  ): Future[Boolean] = {
     val action = sqlu"""
       UPDATE background_jobs
       SET lease_expires_at = NOW() + ($leaseDurationSeconds || ' seconds')::interval,
@@ -138,12 +155,12 @@ class SlickJobRepository @Inject() (
   }
 
   override def updateProgress(
-    jobId: UUID,
-    workerId: String,
-    expectedVersion: Long,
-    processedDelta: Long,
-    successDelta: Long,
-    failedDelta: Long
+      jobId: UUID,
+      workerId: String,
+      expectedVersion: Long,
+      processedDelta: Long,
+      successDelta: Long,
+      failedDelta: Long
   ): Future[Boolean] = {
     val action = sqlu"""
       UPDATE background_jobs
@@ -159,7 +176,11 @@ class SlickJobRepository @Inject() (
     db.run(action).map(_ == 1)
   }
 
-  override def markCompleted(jobId: UUID, workerId: String, expectedVersion: Long): Future[Boolean] = {
+  override def markCompleted(
+      jobId: UUID,
+      workerId: String,
+      expectedVersion: Long
+  ): Future[Boolean] = {
     val action = sqlu"""
       UPDATE background_jobs
       SET status = 'COMPLETED',
@@ -176,11 +197,11 @@ class SlickJobRepository @Inject() (
   }
 
   override def markFailedOrRequeue(
-    jobId: UUID,
-    workerId: String,
-    expectedVersion: Long,
-    errorSummary: String,
-    nextRetryAt: Option[Instant]
+      jobId: UUID,
+      workerId: String,
+      expectedVersion: Long,
+      errorSummary: String,
+      nextRetryAt: Option[Instant]
   ): Future[Boolean] = {
     val nextStatus = if (nextRetryAt.isDefined) "QUEUED" else "FAILED"
     val retryTs    = nextRetryAt.map(Timestamp.from)
@@ -232,8 +253,11 @@ class SlickJobRepository @Inject() (
   }
 
   override def isCancelled(jobId: UUID): Future[Boolean] =
-    db.run(sql"""SELECT status = 'CANCELLED' FROM background_jobs WHERE id = ${jobId.toString}::uuid""".as[Boolean].headOption)
-      .map(_.getOrElse(true))
+    db.run(
+      sql"""SELECT status = 'CANCELLED' FROM background_jobs WHERE id = ${jobId.toString}::uuid"""
+        .as[Boolean]
+        .headOption
+    ).map(_.getOrElse(true))
 
   override def requeueExpiredLeases(): Future[Int] = {
     val action = sqlu"""
@@ -250,11 +274,11 @@ class SlickJobRepository @Inject() (
     db.run(action)
   }
 
-  /**
-   * Idempotent JDBC batch upsert (`addBatch` + `executeBatch`) using PostgreSQL ON CONFLICT DO NOTHING.
-   * Executes a 500-row batch in a single JDBC batch round-trip instead of 500 individual statements.
-   */
-  override def insertImportedBatch(jobId: UUID, records: Seq[(String, String)]): Future[Int] = {
+  /** Idempotent JDBC batch upsert (`addBatch` + `executeBatch`) using PostgreSQL ON CONFLICT DO
+    * NOTHING. Executes a 500-row batch in a single JDBC batch round-trip instead of 500 individual
+    * statements.
+    */
+  override def insertImportedBatch(jobId: UUID, records: Seq[(String, String)]): Future[Int] =
     if (records.isEmpty) Future.successful(0)
     else {
       val sql =
@@ -273,13 +297,11 @@ class SlickJobRepository @Inject() (
             ps.addBatch()
           }
           ps.executeBatch().count(_ > 0)
-        } finally {
+        } finally
           ps.close()
-        }
       }
       db.run(action.transactionally)
     }
-  }
 
   /** Lifted Embedding batch insert (`++=`) for per-record validation errors. */
   override def insertJobErrors(errors: Seq[JobErrorRecord]): Future[Int] =

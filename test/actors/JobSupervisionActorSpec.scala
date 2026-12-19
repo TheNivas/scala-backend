@@ -64,20 +64,30 @@ class JobSupervisionActorSpec
         completedAt = None,
         updatedAt = now
       )
-      val principal = AuthenticatedPrincipal(ownerId, "dev@example.com", Set("user"), Set("jobs:read:own"), "jwt")
+      val principal =
+        AuthenticatedPrincipal(ownerId, "dev@example.com", Set("user"), Set("jobs:read:own"), "jwt")
 
       when(repo.findById(jobId)).thenReturn(Future.successful(Some(job)))
 
       val supervisor = system.actorOf(JobSupervisionActor.props(repo), "test-job-supervisor")
-      val child1     = (supervisor ? JobSupervisionActor.GetChild(jobId, JobEntityActor.NormalActor)).mapTo[ActorRef].futureValue
-      val child2     = (supervisor ? JobSupervisionActor.GetChild(jobId, JobEntityActor.NormalActor)).mapTo[ActorRef].futureValue
+      val child1 = (supervisor ? JobSupervisionActor.GetChild(jobId, JobEntityActor.NormalActor))
+        .mapTo[ActorRef]
+        .futureValue
+      val child2 = (supervisor ? JobSupervisionActor.GetChild(jobId, JobEntityActor.NormalActor))
+        .mapTo[ActorRef]
+        .futureValue
 
       child1 shouldBe child2
 
-      val result = (child1 ? JobEntityActor.Get(principal)).mapTo[Either[AppError, BackgroundJob]].futureValue
+      val result =
+        (child1 ? JobEntityActor.Get(principal)).mapTo[Either[AppError, BackgroundJob]].futureValue
       result shouldBe Right(job)
 
-      val forwarded = (supervisor ? JobSupervisionActor.ForwardToJob(jobId, JobEntityActor.ReadOnlyActor, JobEntityActor.Get(principal)))
+      val forwarded = (supervisor ? JobSupervisionActor.ForwardToJob(
+        jobId,
+        JobEntityActor.ReadOnlyActor,
+        JobEntityActor.Get(principal)
+      ))
         .mapTo[Either[AppError, BackgroundJob]]
         .futureValue
       forwarded shouldBe Right(job)

@@ -11,6 +11,9 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      JAVA_OPTS: "-Xms1g -Xmx3g -XX:+UseG1GC"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -18,9 +21,20 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: sbt
+          problem-matcher: true
+      - uses: sbt/setup-sbt@v1
       - name: Check formatting
-        run: sbt scalafmtCheckAll
+        run: sbt -batch scalafmtCheckAll
       - name: Compile and test
-        run: sbt clean compile Test/compile test
+        run: sbt -batch clean compile Test/compile test
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
       - name: Build Docker image
-        run: docker build -t scala-backend-platform:ci .
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: scala-backend-platform:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

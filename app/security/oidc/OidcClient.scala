@@ -12,17 +12,17 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 final case class OidcAuthorizationRequest(
-  authorizationUrl: String,
-  state: String,
-  nonce: String,
-  codeVerifier: String
+    authorizationUrl: String,
+    state: String,
+    nonce: String,
+    codeVerifier: String
 )
 
 @Singleton
 class OidcClient @Inject() (
-  config: Configuration,
-  ws: WSClient,
-  hasher: PasswordHasher
+    config: Configuration,
+    ws: WSClient,
+    hasher: PasswordHasher
 )(implicit ec: ExecutionContext) {
   private val issuerUri    = config.get[String]("platform.oidc.issuerUri").stripSuffix("/")
   private val clientId     = config.get[String]("platform.oidc.clientId")
@@ -44,7 +44,8 @@ class OidcClient @Inject() (
       "nonce"                 -> nonce,
       "code_challenge"        -> codeChallenge,
       "code_challenge_method" -> "S256"
-    ).map { case (k, v) => s"$k=${URLEncoder.encode(v, StandardCharsets.UTF_8.name())}" }.mkString("&")
+    ).map { case (k, v) => s"$k=${URLEncoder.encode(v, StandardCharsets.UTF_8.name())}" }
+      .mkString("&")
 
     OidcAuthorizationRequest(
       authorizationUrl = s"$issuerUri/protocol/openid-connect/auth?$params",
@@ -77,7 +78,8 @@ class OidcClient @Inject() (
   }
 
   private def pkceS256(verifier: String): String = {
-    val digest = MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII))
+    val digest =
+      MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII))
     Base64.getUrlEncoder.withoutPadding().encodeToString(digest)
   }
 }

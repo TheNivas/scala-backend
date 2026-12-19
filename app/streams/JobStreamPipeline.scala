@@ -20,24 +20,23 @@ final case class BatchOutcome(processed: Long, succeeded: Long, failed: Long)
 
 @Singleton
 class JobStreamPipeline @Inject() (
-  jobRepository: JobRepository,
-  metrics: MetricsRegistry
+    jobRepository: JobRepository,
+    metrics: MetricsRegistry
 )(implicit mat: Materializer, ec: ExecutionContext) {
 
-  /**
-   * Composable Akka Streams pipeline:
-   *   1. Decode & validate CSV lines into Either[JobErrorRecord, ValidatedRecord]
-   *   2. Bounded backpressure buffer + groupedWithin(batchSize, 2s)
-   *   3. Parallel batch writes (`mapAsync(parallelism)`) using JDBC batch upserts
-   *   4. Serialized progress persistence (`mapAsync(1)`) to eliminate PostgreSQL row-lock contention
-   *      on the shared `background_jobs` row.
-   */
+  /** Composable Akka Streams pipeline:
+    *   1. Decode & validate CSV lines into Either[JobErrorRecord, ValidatedRecord] 2. Bounded
+    *      backpressure buffer + groupedWithin(batchSize, 2s) 3. Parallel batch writes
+    *      (`mapAsync(parallelism)`) using JDBC batch upserts 4. Serialized progress persistence
+    *      (`mapAsync(1)`) to eliminate PostgreSQL row-lock contention on the shared
+    *      `background_jobs` row.
+    */
   def runImportPipeline(
-    job: BackgroundJob,
-    workerId: String,
-    source: Source[RawRecord, NotUsed],
-    batchSize: Int = 500,
-    parallelism: Int = 4
+      job: BackgroundJob,
+      workerId: String,
+      source: Source[RawRecord, NotUsed],
+      batchSize: Int = 500,
+      parallelism: Int = 4
   ): (UniqueKillSwitch, Future[BatchOutcome]) = {
 
     val decodeAndValidate: Flow[RawRecord, Either[JobErrorRecord, ValidatedRecord], NotUsed] =
@@ -71,9 +70,11 @@ class JobStreamPipeline @Inject() (
 
           for {
             cancelled <- jobRepository.isCancelled(job.id)
-            _         <- if (cancelled) Future.failed(new InterruptedException("Job cancelled")) else Future.unit
-            _         <- jobRepository.insertImportedBatch(job.id, valid)
-            _         <- jobRepository.insertJobErrors(errors)
+            _ <-
+              if (cancelled) Future.failed(new InterruptedException("Job cancelled"))
+              else Future.unit
+            _ <- jobRepository.insertImportedBatch(job.id, valid)
+            _ <- jobRepository.insertJobErrors(errors)
           } yield {
             val okCount  = valid.size.toLong
             val errCount = errors.size.toLong
@@ -85,7 +86,14 @@ class JobStreamPipeline @Inject() (
     val persistProgress: Flow[BatchOutcome, BatchOutcome, NotUsed] =
       Flow[BatchOutcome].mapAsync(1) { outcome =>
         jobRepository
-          .updateProgress(job.id, workerId, job.version, outcome.processed, outcome.succeeded, outcome.failed)
+          .updateProgress(
+            job.id,
+            workerId,
+            job.version,
+            outcome.processed,
+            outcome.succeeded,
+            outcome.failed
+          )
           .map { _ =>
             metrics.recordRecords(outcome.succeeded, outcome.failed)
             outcome
@@ -94,7 +102,11 @@ class JobStreamPipeline @Inject() (
 
     val aggregateSink: Sink[BatchOutcome, Future[BatchOutcome]] =
       Sink.fold(BatchOutcome(0L, 0L, 0L)) { (acc, cur) =>
-        BatchOutcome(acc.processed + cur.processed, acc.succeeded + cur.succeeded, acc.failed + cur.failed)
+        BatchOutcome(
+          acc.processed + cur.processed,
+          acc.succeeded + cur.succeeded,
+          acc.failed + cur.failed
+        )
       }
 
     source

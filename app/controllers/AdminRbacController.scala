@@ -14,11 +14,11 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class AdminRbacController @Inject() (
-  cc: ControllerComponents,
-  authAction: AuthenticatedAction,
-  permissionAction: AuthorizationAction,
-  userRepository: UserRepository,
-  errorHandler: ProblemDetailsErrorHandler
+    cc: ControllerComponents,
+    authAction: AuthenticatedAction,
+    permissionAction: AuthorizationAction,
+    userRepository: UserRepository,
+    errorHandler: ProblemDetailsErrorHandler
 )(implicit ec: ExecutionContext)
     extends AbstractController(cc) {
 
@@ -30,13 +30,15 @@ class AdminRbacController @Inject() (
   }
 
   def assignRole(userId: UUID): Action[JsValue] = rbacProtected.async(parse.json) { implicit req =>
-    req.body.validate[AssignRoleRequest].fold(
-      errors => Future.successful(errorHandler.fromJsonErrors(errors, req)),
-      payload =>
-        userRepository.assignRole(req.principal.userId, userId, payload.roleName).map { _ =>
-          Ok(Json.toJson(AssignRoleResponse(userId.toString, payload.roleName, "assigned")))
-        }
-    )
+    req.body
+      .validate[AssignRoleRequest]
+      .fold(
+        errors => Future.successful(errorHandler.fromJsonErrors(errors, req)),
+        payload =>
+          userRepository.assignRole(req.principal.userId, userId, payload.roleName).map { _ =>
+            Ok(Json.toJson(AssignRoleResponse(userId.toString, payload.roleName, "assigned")))
+          }
+      )
   }
 
   def revokeRole(userId: UUID, roleName: String): Action[AnyContent] = rbacProtected.async { req =>

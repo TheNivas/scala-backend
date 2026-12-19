@@ -13,7 +13,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class SlickUploadRepository @Inject() (
-  protected val dbConfigProvider: DatabaseConfigProvider
+    protected val dbConfigProvider: DatabaseConfigProvider
 )(implicit ec: ExecutionContext)
     extends UploadRepository
     with HasDatabaseConfigProvider[JdbcProfile]
@@ -55,7 +55,12 @@ class SlickUploadRepository @Inject() (
 
   // --- Plain SQL for COALESCE updates & PostgreSQL ON CONFLICT DO UPDATE ---
 
-  override def markUploaded(id: UUID, actualSizeBytes: Long, sha256Checksum: Option[String], etag: Option[String]): Future[Boolean] = {
+  override def markUploaded(
+      id: UUID,
+      actualSizeBytes: Long,
+      sha256Checksum: Option[String],
+      etag: Option[String]
+  ): Future[Boolean] = {
     val q = sqlu"""
       UPDATE file_uploads
       SET status = 'UPLOADED',
@@ -70,7 +75,12 @@ class SlickUploadRepository @Inject() (
     db.run(q).map(_ == 1)
   }
 
-  override def markReady(id: UUID, actualSizeBytes: Long, sha256Checksum: Option[String], etag: Option[String]): Future[Boolean] = {
+  override def markReady(
+      id: UUID,
+      actualSizeBytes: Long,
+      sha256Checksum: Option[String],
+      etag: Option[String]
+  ): Future[Boolean] = {
     val q = sqlu"""
       UPDATE file_uploads
       SET status = 'READY',

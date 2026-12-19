@@ -18,17 +18,16 @@ class TaskWorkerActor(blockingEc: ExecutionContext) extends Actor with ActorLogg
   import TaskWorkerActor._
   import context.dispatcher
 
-  override def receive: Receive = {
-    case ExecuteTask(taskId, payload) =>
-      val replyTo = sender()
-      // Offload work to dedicated blocking/worker dispatcher; never mutate actor state in Future callback
-      val work: Future[Any] = Future {
-        if (payload == "POISON_PILL_SIMULATION") {
-          throw new IllegalStateException(s"Simulated transient worker failure for task=$taskId")
-        }
-        TaskSucceeded(taskId, s"processed:${payload.length}")
-      }(blockingEc)
+  override def receive: Receive = { case ExecuteTask(taskId, payload) =>
+    val replyTo = sender()
+    // Offload work to dedicated blocking/worker dispatcher; never mutate actor state in Future callback
+    val work: Future[Any] = Future {
+      if (payload == "POISON_PILL_SIMULATION") {
+        throw new IllegalStateException(s"Simulated transient worker failure for task=$taskId")
+      }
+      TaskSucceeded(taskId, s"processed:${payload.length}")
+    }(blockingEc)
 
-      work.pipeTo(replyTo)(self)
+    work.pipeTo(replyTo)(self)
   }
 }

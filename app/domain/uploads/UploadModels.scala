@@ -9,7 +9,7 @@ object UploadMode {
   case object Direct          extends UploadMode { val wireValue = "DIRECT"           }
   case object Multipart       extends UploadMode { val wireValue = "MULTIPART"        }
 
-  val all: Seq[UploadMode] = Seq(PresignedSingle, Direct, Multipart)
+  val all: Seq[UploadMode]                        = Seq(PresignedSingle, Direct, Multipart)
   def fromString(raw: String): Option[UploadMode] = all.find(_.wireValue.equalsIgnoreCase(raw))
 }
 
@@ -28,58 +28,58 @@ object UploadStatus {
 }
 
 final case class FileUploadRecord(
-  id: UUID,
-  ownerId: UUID,
-  storageProvider: String,
-  uploadMode: UploadMode,
-  storageKey: String,
-  externalUploadId: Option[String],
-  originalFilename: String,
-  contentType: String,
-  expectedSizeBytes: Long,
-  actualSizeBytes: Option[Long],
-  sha256Checksum: Option[String],
-  etag: Option[String],
-  status: UploadStatus,
-  expiresAt: Instant,
-  createdAt: Instant,
-  updatedAt: Instant
+    id: UUID,
+    ownerId: UUID,
+    storageProvider: String,
+    uploadMode: UploadMode,
+    storageKey: String,
+    externalUploadId: Option[String],
+    originalFilename: String,
+    contentType: String,
+    expectedSizeBytes: Long,
+    actualSizeBytes: Option[Long],
+    sha256Checksum: Option[String],
+    etag: Option[String],
+    status: UploadStatus,
+    expiresAt: Instant,
+    createdAt: Instant,
+    updatedAt: Instant
 )
 
 final case class UploadPartRecord(
-  uploadId: UUID,
-  partNumber: Int,
-  etag: String,
-  sizeBytes: Long,
-  sha256Checksum: Option[String]
+    uploadId: UUID,
+    partNumber: Int,
+    etag: String,
+    sizeBytes: Long,
+    sha256Checksum: Option[String]
 )
 
 final case class PresignedUploadTicket(
-  uploadId: UUID,
-  storageProvider: String,
-  storageKey: String,
-  uploadUrl: String,
-  httpMethod: String,
-  requiredHeaders: Map[String, String],
-  maxBytes: Long,
-  expiresAt: Instant
+    uploadId: UUID,
+    storageProvider: String,
+    storageKey: String,
+    uploadUrl: String,
+    httpMethod: String,
+    requiredHeaders: Map[String, String],
+    maxBytes: Long,
+    expiresAt: Instant
 )
 
 final case class PresignedPartTicket(
-  uploadId: UUID,
-  partNumber: Int,
-  uploadUrl: String,
-  httpMethod: String,
-  expiresAt: Instant
+    uploadId: UUID,
+    partNumber: Int,
+    uploadUrl: String,
+    httpMethod: String,
+    expiresAt: Instant
 )
 
 final case class CompletedPartInput(
-  partNumber: Int,
-  etag: String
+    partNumber: Int,
+    etag: String
 )
 
 final case class StoredFileResult(
-  bytesWritten: Long,
-  sha256Hex: String,
-  etag: String
+    bytesWritten: Long,
+    sha256Hex: String,
+    etag: String
 )

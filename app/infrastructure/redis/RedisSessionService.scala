@@ -15,34 +15,36 @@ import scala.jdk.FutureConverters._
 import scala.util.control.NonFatal
 
 final case class UserSessionInfo(
-  sessionId: UUID,
-  userId: UUID,
-  familyId: UUID,
-  clientIp: String,
-  userAgent: String,
-  createdAt: Instant,
-  lastSeenAt: Instant
+    sessionId: UUID,
+    userId: UUID,
+    familyId: UUID,
+    clientIp: String,
+    userAgent: String,
+    createdAt: Instant,
+    lastSeenAt: Instant
 )
 
-/**
- * Redis-backed multi-session manager using Lettuce async commands:
- *   - Hash `session:{sessionId}`       -> session metadata + TTL
- *   - ZSET `user:sessions:{userId}`    -> active sessionIds ordered by lastSeenAt (for listing & max-device cap)
- *   - String `jwt:revoked:{jti}`       -> instant JWT revocation list with TTL = remaining access token lifetime
- */
+/** Redis-backed multi-session manager using Lettuce async commands:
+  *   - Hash `session:{sessionId}` -> session metadata + TTL
+  *   - ZSET `user:sessions:{userId}` -> active sessionIds ordered by lastSeenAt (for listing &
+  *     max-device cap)
+  *   - String `jwt:revoked:{jti}` -> instant JWT revocation list with TTL = remaining access token
+  *     lifetime
+  */
 @Singleton
 class RedisSessionService @Inject() (
-  config: Configuration,
-  lifecycle: ApplicationLifecycle
+    config: Configuration,
+    lifecycle: ApplicationLifecycle
 )(implicit ec: ExecutionContext) {
 
   private val logger = LoggerFactory.getLogger(getClass)
 
-  private val host            = config.get[String]("platform.redis.host")
-  private val port            = config.get[Int]("platform.redis.port")
-  private val password        = config.getOptional[String]("platform.redis.password").filter(_.nonEmpty)
-  private val maxPerUser      = config.getOptional[Int]("platform.sessions.maxPerUser").getOrElse(5)
-  private val sessionTtlSecs  = config.getOptional[Long]("platform.sessions.ttlSeconds").getOrElse(604800L)
+  private val host       = config.get[String]("platform.redis.host")
+  private val port       = config.get[Int]("platform.redis.port")
+  private val password   = config.getOptional[String]("platform.redis.password").filter(_.nonEmpty)
+  private val maxPerUser = config.getOptional[Int]("platform.sessions.maxPerUser").getOrElse(5)
+  private val sessionTtlSecs =
+    config.getOptional[Long]("platform.sessions.ttlSeconds").getOrElse(604800L)
 
   private val redisUri: RedisURI = {
     val builder = RedisURI.builder().withHost(host).withPort(port)
@@ -55,15 +57,16 @@ class RedisSessionService @Inject() (
 
   lifecycle.addStopHook { () =>
     Future {
-      try connection.close() catch { case NonFatal(_) => () }
-      try client.shutdown()  catch { case NonFatal(_) => () }
+      try connection.close()
+      catch { case NonFatal(_) => () }
+      try client.shutdown()
+      catch { case NonFatal(_) => () }
     }
   }
 
-  /**
-   * Atomic Lua script: creates session Hash, adds sessionId to user ZSET, sets TTL,
-   * and evicts oldest sessions if ZCARD > maxPerUser, returning evicted familyIds.
-   */
+  /** Atomic Lua script: creates session Hash, adds sessionId to user ZSET, sets TTL, and evicts
+    * oldest sessions if ZCARD > maxPerUser, returning evicted familyIds.
+    */
   private val CreateSessionLua: String =
     """
       |local sessionKey = KEYS[1]
@@ -112,15 +115,15 @@ class RedisSessionService @Inject() (
 
   /** Creates a Redis session and returns any evicted oldest familyIds (if maxPerUser exceeded). */
   def createSession(
-    sessionId: UUID,
-    userId: UUID,
-    familyId: UUID,
-    clientIp: String,
-    userAgent: String
+      sessionId: UUID,
+      userId: UUID,
+      familyId: UUID,
+      clientIp: String,
+      userAgent: String
   ): Future[Seq[UUID]] = {
     val nowMs = Instant.now().toEpochMilli.toString
     val keys  = Array(sessionKey(sessionId), userSetKey(userId))
-    val args  = Array(
+    val args = Array(
       sessionId.toString,
       userId.toString,
       familyId.toString,
@@ -168,16 +171,18 @@ class RedisSessionService @Inject() (
       .asScala
       .flatMap { ids =>
         val idList = if (ids == null) Seq.empty else ids.asScala.toSeq
-        Future.traverse(idList) { sidStr =>
-          cmds.hgetall(s"session:$sidStr").toCompletableFuture.asScala.flatMap { m =>
-            if (m == null || m.isEmpty) {
-              // Lazy cleanup of expired session ID from ZSET
-              cmds.zrem(userSetKey(userId), sidStr).toCompletableFuture.asScala.map(_ => None)
-            } else {
-              Future.successful(parseSessionMap(m.asScala.toMap))
+        Future
+          .traverse(idList) { sidStr =>
+            cmds.hgetall(s"session:$sidStr").toCompletableFuture.asScala.flatMap { m =>
+              if (m == null || m.isEmpty) {
+                // Lazy cleanup of expired session ID from ZSET
+                cmds.zrem(userSetKey(userId), sidStr).toCompletableFuture.asScala.map(_ => None)
+              } else {
+                Future.successful(parseSessionMap(m.asScala.toMap))
+              }
             }
           }
-        }.map(_.flatten)
+          .map(_.flatten)
       }
       .recover { case NonFatal(ex) =>
         logger.warn(s"Redis listSessions failed for userId=$userId: ${ex.getMessage}")
@@ -188,18 +193,20 @@ class RedisSessionService @Inject() (
   /** Deletes a single session from Redis and returns its familyId (if found) for PG revocation. */
   def revokeSession(userId: UUID, sessionId: UUID): Future[Option[UUID]] = {
     val cmds = connection.async()
-    getSession(sessionId).flatMap {
-      case Some(info) if info.userId == userId =>
-        for {
-          _ <- cmds.del(sessionKey(sessionId)).toCompletableFuture.asScala
-          _ <- cmds.zrem(userSetKey(userId), sessionId.toString).toCompletableFuture.asScala
-        } yield Some(info.familyId)
-      case _ =>
-        Future.successful(None)
-    }.recover { case NonFatal(ex) =>
-      logger.warn(s"Redis revokeSession failed for sessionId=$sessionId: ${ex.getMessage}")
-      None
-    }
+    getSession(sessionId)
+      .flatMap {
+        case Some(info) if info.userId == userId =>
+          for {
+            _ <- cmds.del(sessionKey(sessionId)).toCompletableFuture.asScala
+            _ <- cmds.zrem(userSetKey(userId), sessionId.toString).toCompletableFuture.asScala
+          } yield Some(info.familyId)
+        case _ =>
+          Future.successful(None)
+      }
+      .recover { case NonFatal(ex) =>
+        logger.warn(s"Redis revokeSession failed for sessionId=$sessionId: ${ex.getMessage}")
+        None
+      }
   }
 
   /** Deletes all sessions for a user from Redis. */
@@ -244,12 +251,16 @@ class RedisSessionService @Inject() (
 
   private def parseSessionMap(m: Map[String, String]): Option[UserSessionInfo] =
     for {
-      sid     <- m.get("sessionId").flatMap(s => scala.util.Try(UUID.fromString(s)).toOption)
-      uid     <- m.get("userId").flatMap(s => scala.util.Try(UUID.fromString(s)).toOption)
-      fid     <- m.get("familyId").flatMap(s => scala.util.Try(UUID.fromString(s)).toOption)
-      ip      <- m.get("clientIp")
-      ua      <- m.get("userAgent")
-      created <- m.get("createdAt").flatMap(s => scala.util.Try(Instant.ofEpochMilli(s.toLong)).toOption)
-      seen    <- m.get("lastSeenAt").flatMap(s => scala.util.Try(Instant.ofEpochMilli(s.toLong)).toOption)
+      sid <- m.get("sessionId").flatMap(s => scala.util.Try(UUID.fromString(s)).toOption)
+      uid <- m.get("userId").flatMap(s => scala.util.Try(UUID.fromString(s)).toOption)
+      fid <- m.get("familyId").flatMap(s => scala.util.Try(UUID.fromString(s)).toOption)
+      ip  <- m.get("clientIp")
+      ua  <- m.get("userAgent")
+      created <- m
+        .get("createdAt")
+        .flatMap(s => scala.util.Try(Instant.ofEpochMilli(s.toLong)).toOption)
+      seen <- m
+        .get("lastSeenAt")
+        .flatMap(s => scala.util.Try(Instant.ofEpochMilli(s.toLong)).toOption)
     } yield UserSessionInfo(sid, uid, fid, ip, ua, created, seen)
 }

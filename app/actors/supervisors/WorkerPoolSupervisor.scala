@@ -1,6 +1,14 @@
 package com.platform.actors.supervisors
 
-import akka.actor.{Actor, ActorLogging, ActorRef, OneForOneStrategy, Props, SupervisorStrategy, Terminated}
+import akka.actor.{
+  Actor,
+  ActorLogging,
+  ActorRef,
+  OneForOneStrategy,
+  Props,
+  SupervisorStrategy,
+  Terminated
+}
 import akka.routing.{ActorRefRoutee, RoundRobinRoutingLogic, Router}
 import com.platform.actors.workers.TaskWorkerActor
 
@@ -15,7 +23,9 @@ object WorkerPoolSupervisor {
     Props(new WorkerPoolSupervisor(poolSize, blockingEc))
 }
 
-class WorkerPoolSupervisor(poolSize: Int, blockingEc: ExecutionContext) extends Actor with ActorLogging {
+class WorkerPoolSupervisor(poolSize: Int, blockingEc: ExecutionContext)
+    extends Actor
+    with ActorLogging {
   import WorkerPoolSupervisor._
 
   override val supervisorStrategy: SupervisorStrategy =

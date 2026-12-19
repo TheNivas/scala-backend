@@ -13,7 +13,10 @@ sealed trait AppError {
 final case class FieldError(field: String, message: String)
 
 object AppError {
-  final case class ValidationError(detail: String, override val fieldErrors: Seq[FieldError] = Seq.empty) extends AppError {
+  final case class ValidationError(
+      detail: String,
+      override val fieldErrors: Seq[FieldError] = Seq.empty
+  ) extends AppError {
     val errorType = "urn:problem:validation-error"
     val title     = "Validation failed"
     val status    = Status.BAD_REQUEST
@@ -55,7 +58,8 @@ object AppError {
     val status    = Status.SERVICE_UNAVAILABLE
   }
 
-  final case class InternalError(detail: String = "An unexpected error occurred.") extends AppError {
+  final case class InternalError(detail: String = "An unexpected error occurred.")
+      extends AppError {
     val errorType = "urn:problem:internal-error"
     val title     = "Internal server error"
     val status    = Status.INTERNAL_SERVER_ERROR

@@ -29,7 +29,11 @@ class TraceAndPrivilegeSpec extends AnyFlatSpec with Matchers {
 
   "Role" should "resolve privileges from static Role catalog" in {
     Role.fromName("admin") shouldBe Some(Role.Admin)
-    Role.privilegesFor(Set("user")) shouldBe Set(Privilege.JobsSubmit, Privilege.JobsReadOwn, Privilege.JobsCancelOwn)
+    Role.privilegesFor(Set("user")) shouldBe Set(
+      Privilege.JobsSubmit,
+      Privilege.JobsReadOwn,
+      Privilege.JobsCancelOwn
+    )
     Role.privilegeCodesFor(Set("auditor")) shouldBe Set("jobs:read:any")
     Role.privilegesFor(Set("admin")) shouldBe Privilege.all.toSet
   }

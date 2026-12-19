@@ -27,7 +27,7 @@ class JobStreamPipelineSpec
     with MockitoSugar
     with BeforeAndAfterAll {
 
-  implicit private val ec = system.dispatcher
+  implicit private val ec                              = system.dispatcher
   override implicit val patienceConfig: PatienceConfig = PatienceConfig(5.seconds, 50.millis)
 
   override def afterAll(): Unit = TestKit.shutdownActorSystem(system)
@@ -61,9 +61,12 @@ class JobStreamPipelineSpec
       )
 
       when(repo.isCancelled(job.id)).thenReturn(Future.successful(false))
-      when(repo.insertImportedBatch(eqTo(job.id), any[Seq[(String, String)]])).thenReturn(Future.successful(2))
+      when(repo.insertImportedBatch(eqTo(job.id), any[Seq[(String, String)]]))
+        .thenReturn(Future.successful(2))
       when(repo.insertJobErrors(any[Seq[JobErrorRecord]])).thenReturn(Future.successful(1))
-      when(repo.updateProgress(eqTo(job.id), eqTo("w-1"), eqTo(2L), any[Long], any[Long], any[Long])).thenReturn(Future.successful(true))
+      when(
+        repo.updateProgress(eqTo(job.id), eqTo("w-1"), eqTo(2L), any[Long], any[Long], any[Long])
+      ).thenReturn(Future.successful(true))
 
       val pipeline = new JobStreamPipeline(repo, metrics)
       val source = Source(
@@ -74,8 +77,9 @@ class JobStreamPipelineSpec
         )
       )
 
-      val (_, doneF) = pipeline.runImportPipeline(job, "w-1", source, batchSize = 10, parallelism = 2)
-      val outcome    = doneF.futureValue
+      val (_, doneF) =
+        pipeline.runImportPipeline(job, "w-1", source, batchSize = 10, parallelism = 2)
+      val outcome = doneF.futureValue
 
       outcome.processed shouldBe 3L
       outcome.succeeded shouldBe 2L

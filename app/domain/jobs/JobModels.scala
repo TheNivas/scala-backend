@@ -20,15 +20,15 @@ object JobStatus {
       next == Completed || next == Failed || next == Cancelled || next == Queued
   }
   case object Completed extends JobStatus {
-    val wireValue = "COMPLETED"
+    val wireValue                                 = "COMPLETED"
     def canTransitionTo(next: JobStatus): Boolean = false
   }
   case object Failed extends JobStatus {
-    val wireValue = "FAILED"
+    val wireValue                                 = "FAILED"
     def canTransitionTo(next: JobStatus): Boolean = next == Queued
   }
   case object Cancelled extends JobStatus {
-    val wireValue = "CANCELLED"
+    val wireValue                                 = "CANCELLED"
     def canTransitionTo(next: JobStatus): Boolean = false
   }
 
@@ -39,44 +39,44 @@ object JobStatus {
 }
 
 final case class BackgroundJob(
-  id: UUID,
-  ownerId: UUID,
-  jobType: String,
-  status: JobStatus,
-  inputReference: String,
-  idempotencyKey: Option[String],
-  totalRecords: Option[Long],
-  processedRecords: Long,
-  successfulRecords: Long,
-  failedRecords: Long,
-  attemptCount: Int,
-  maxAttempts: Int,
-  errorSummary: Option[String],
-  workerId: Option[String],
-  leaseExpiresAt: Option[Instant],
-  nextRetryAt: Option[Instant],
-  version: Long,
-  createdAt: Instant,
-  startedAt: Option[Instant],
-  completedAt: Option[Instant],
-  updatedAt: Instant
+    id: UUID,
+    ownerId: UUID,
+    jobType: String,
+    status: JobStatus,
+    inputReference: String,
+    idempotencyKey: Option[String],
+    totalRecords: Option[Long],
+    processedRecords: Long,
+    successfulRecords: Long,
+    failedRecords: Long,
+    attemptCount: Int,
+    maxAttempts: Int,
+    errorSummary: Option[String],
+    workerId: Option[String],
+    leaseExpiresAt: Option[Instant],
+    nextRetryAt: Option[Instant],
+    version: Long,
+    createdAt: Instant,
+    startedAt: Option[Instant],
+    completedAt: Option[Instant],
+    updatedAt: Instant
 )
 
 final case class JobErrorRecord(
-  id: UUID,
-  jobId: UUID,
-  recordIndex: Long,
-  errorCode: String,
-  errorMessage: String,
-  createdAt: Instant
+    id: UUID,
+    jobId: UUID,
+    recordIndex: Long,
+    errorCode: String,
+    errorMessage: String,
+    createdAt: Instant
 )
 
 final case class JobProgress(
-  jobId: UUID,
-  status: JobStatus,
-  totalRecords: Option[Long],
-  processedRecords: Long,
-  successfulRecords: Long,
-  failedRecords: Long,
-  percentComplete: Option[Double]
+    jobId: UUID,
+    status: JobStatus,
+    totalRecords: Option[Long],
+    processedRecords: Long,
+    successfulRecords: Long,
+    failedRecords: Long,
+    percentComplete: Option[Double]
 )

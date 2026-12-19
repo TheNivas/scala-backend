@@ -1,10 +1,8 @@
 package com.platform.domain.security
 
-/**
- * Static Role -> Privilege catalog.
- * Controllers authorize strictly against Privilege ADTs (never role names),
- * while roles act as named bundles of privileges resolved in memory.
- */
+/** Static Role -> Privilege catalog. Controllers authorize strictly against Privilege ADTs (never
+  * role names), while roles act as named bundles of privileges resolved in memory.
+  */
 sealed abstract class Role(val name: String, val privileges: Set[Privilege])
 
 object Role {

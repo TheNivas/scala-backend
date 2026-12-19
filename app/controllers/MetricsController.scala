@@ -7,8 +7,8 @@ import javax.inject.{Inject, Singleton}
 
 @Singleton
 class MetricsController @Inject() (
-  cc: ControllerComponents,
-  metricsRegistry: MetricsRegistry
+    cc: ControllerComponents,
+    metricsRegistry: MetricsRegistry
 ) extends AbstractController(cc) {
 
   def metrics: Action[AnyContent] = Action {

@@ -9,8 +9,18 @@ trait UploadRepository {
   def create(record: FileUploadRecord): Future[FileUploadRecord]
   def findById(id: UUID): Future[Option[FileUploadRecord]]
   def findByStorageKey(storageKey: String): Future[Option[FileUploadRecord]]
-  def markUploaded(id: UUID, actualSizeBytes: Long, sha256Checksum: Option[String], etag: Option[String]): Future[Boolean]
-  def markReady(id: UUID, actualSizeBytes: Long, sha256Checksum: Option[String], etag: Option[String]): Future[Boolean]
+  def markUploaded(
+      id: UUID,
+      actualSizeBytes: Long,
+      sha256Checksum: Option[String],
+      etag: Option[String]
+  ): Future[Boolean]
+  def markReady(
+      id: UUID,
+      actualSizeBytes: Long,
+      sha256Checksum: Option[String],
+      etag: Option[String]
+  ): Future[Boolean]
   def markFailed(id: UUID): Future[Boolean]
   def markAborted(id: UUID): Future[Boolean]
   def upsertPart(part: UploadPartRecord): Future[Unit]

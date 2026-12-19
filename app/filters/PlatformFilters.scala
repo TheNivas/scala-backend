@@ -46,7 +46,7 @@ object TraceContext {
 
 @Singleton
 class CorrelationAndMetricsFilter @Inject() (
-  metrics: MetricsRegistry
+    metrics: MetricsRegistry
 )(implicit val mat: Materializer, ec: ExecutionContext)
     extends Filter {
 
@@ -55,7 +55,8 @@ class CorrelationAndMetricsFilter @Inject() (
 
   override def apply(next: RequestHeader => Future[Result])(rh: RequestHeader): Future[Result] = {
     val startNanos = System.nanoTime()
-    val requestId  = rh.headers.get("X-Request-ID").filter(_.nonEmpty).getOrElse(UUID.randomUUID().toString)
+    val requestId =
+      rh.headers.get("X-Request-ID").filter(_.nonEmpty).getOrElse(UUID.randomUUID().toString)
     val traceId    = TraceContext.extractOrGenerateTraceId(rh)
     val spanId     = TraceContext.generateSpanId()
     val clientIp   = TraceContext.extractClientIp(rh)
@@ -106,7 +107,7 @@ class CorrelationAndMetricsFilter @Inject() (
 
 @Singleton
 class PlatformFilters @Inject() (
-  allowedHostsFilter: AllowedHostsFilter,
-  corsFilter: CORSFilter,
-  correlationAndMetricsFilter: CorrelationAndMetricsFilter
+    allowedHostsFilter: AllowedHostsFilter,
+    corsFilter: CORSFilter,
+    correlationAndMetricsFilter: CorrelationAndMetricsFilter
 ) extends DefaultHttpFilters(allowedHostsFilter, corsFilter, correlationAndMetricsFilter)

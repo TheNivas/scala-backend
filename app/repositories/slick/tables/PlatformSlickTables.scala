@@ -10,14 +10,14 @@ import slick.lifted.{ForeignKeyQuery, PrimaryKey, ProvenShape}
 import java.time.Instant
 import java.util.UUID
 
-/**
- * Type-safe Slick Lifted Embedding table definitions (`Table[T]` / `TableQuery[T]`).
- *
- * Strategy:
- *   - Use Lifted Embedding for standard CRUD, type-safe joins, sorting, pagination, and batch inserts.
- *   - Use Slick Plain SQL (`sql"""..."""`) only for PostgreSQL-specific clauses not expressible in
- *     Lifted Embedding (`FOR UPDATE SKIP LOCKED`, `ON CONFLICT DO NOTHING`, `jsonb_build_object`).
- */
+/** Type-safe Slick Lifted Embedding table definitions (`Table[T]` / `TableQuery[T]`).
+  *
+  * Strategy:
+  *   - Use Lifted Embedding for standard CRUD, type-safe joins, sorting, pagination, and batch
+  *     inserts.
+  *   - Use Slick Plain SQL (`sql"""..."""`) only for PostgreSQL-specific clauses not expressible in
+  *     Lifted Embedding (`FOR UPDATE SKIP LOCKED`, `ON CONFLICT DO NOTHING`, `jsonb_build_object`).
+  */
 trait PlatformSlickTables {
   protected val profile: JdbcProfile
   import profile.api._
@@ -60,7 +60,17 @@ trait PlatformSlickTables {
     def updatedAt     = column[Instant]("updated_at")
 
     override def * : ProvenShape[User] =
-      (id, email, passwordHash, oidcIssuer, oidcSubject, emailVerified, isActive, createdAt, updatedAt)
+      (
+        id,
+        email,
+        passwordHash,
+        oidcIssuer,
+        oidcSubject,
+        emailVerified,
+        isActive,
+        createdAt,
+        updatedAt
+      )
         .mapTo[User]
   }
 
@@ -86,8 +96,16 @@ trait PlatformSlickTables {
     def assignedAt = column[Instant]("assigned_at")
 
     def pk: PrimaryKey = primaryKey("pk_user_roles", (userId, roleId))
-    def userFk: ForeignKeyQuery[UsersTable, User]    = foreignKey("fk_user_roles_user", userId, usersTable)(_.id, onDelete = ForeignKeyAction.Cascade)
-    def roleFk: ForeignKeyQuery[RolesTable, RoleRow] = foreignKey("fk_user_roles_role", roleId, rolesTable)(_.id, onDelete = ForeignKeyAction.Cascade)
+    def userFk: ForeignKeyQuery[UsersTable, User] =
+      foreignKey("fk_user_roles_user", userId, usersTable)(
+        _.id,
+        onDelete = ForeignKeyAction.Cascade
+      )
+    def roleFk: ForeignKeyQuery[RolesTable, RoleRow] =
+      foreignKey("fk_user_roles_role", roleId, rolesTable)(
+        _.id,
+        onDelete = ForeignKeyAction.Cascade
+      )
 
     override def * : ProvenShape[UserRoleRow] = (userId, roleId, assignedAt).mapTo[UserRoleRow]
   }
@@ -98,7 +116,8 @@ trait PlatformSlickTables {
 
     def pk: PrimaryKey = primaryKey("pk_role_permissions", (roleId, permissionId))
 
-    override def * : ProvenShape[RolePermissionRow] = (roleId, permissionId).mapTo[RolePermissionRow]
+    override def * : ProvenShape[RolePermissionRow] =
+      (roleId, permissionId).mapTo[RolePermissionRow]
   }
 
   class RefreshTokensTable(tag: Tag) extends Table[RefreshTokenRecord](tag, "refresh_tokens") {

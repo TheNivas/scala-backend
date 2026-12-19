@@ -2,7 +2,11 @@ package com.platform.repositories.slick
 
 import com.platform.domain.security.Role
 import com.platform.domain.users.User
-import com.platform.repositories.contracts.{RefreshRotationResult, RefreshTokenRecord, UserRepository}
+import com.platform.repositories.contracts.{
+  RefreshRotationResult,
+  RefreshTokenRecord,
+  UserRepository
+}
 import com.platform.repositories.slick.tables.PlatformSlickTables
 import play.api.db.slick.{DatabaseConfigProvider, HasDatabaseConfigProvider}
 import slick.jdbc.{GetResult, JdbcProfile}
@@ -15,7 +19,7 @@ import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
 class SlickUserRepository @Inject() (
-  protected val dbConfigProvider: DatabaseConfigProvider
+    protected val dbConfigProvider: DatabaseConfigProvider
 )(implicit ec: ExecutionContext)
     extends UserRepository
     with HasDatabaseConfigProvider[JdbcProfile]
@@ -38,7 +42,7 @@ class SlickUserRepository @Inject() (
   // --- Lifted Embedding CRUD & Type-Safe Joins ---
 
   override def createUser(email: String, passwordHash: String): Future[Either[String, User]] = {
-    val now  = Instant.now()
+    val now = Instant.now()
     val user = User(
       id = UUID.randomUUID(),
       email = email.trim.toLowerCase,
@@ -54,10 +58,10 @@ class SlickUserRepository @Inject() (
     val action = for {
       _           <- usersTable += user
       userRoleOpt <- rolesTable.filter(_.name === Role.User.name).map(_.id).result.headOption
-      _           <- userRoleOpt match {
-                       case Some(roleId) => userRolesTable += UserRoleRow(user.id, roleId, now)
-                       case None         => DBIO.successful(0)
-                     }
+      _ <- userRoleOpt match {
+        case Some(roleId) => userRolesTable += UserRoleRow(user.id, roleId, now)
+        case None         => DBIO.successful(0)
+      }
     } yield Right(user)
 
     db.run(action.transactionally).recover {
@@ -71,10 +75,9 @@ class SlickUserRepository @Inject() (
   override def findById(userId: UUID): Future[Option[User]] =
     db.run(usersTable.filter(_.id === userId).result.headOption)
 
-  /**
-   * Fetches user roles via a single Lifted Embedding join and resolves privileges
-   * in memory from the static Role -> Privilege catalog (zero joins on permissions tables).
-   */
+  /** Fetches user roles via a single Lifted Embedding join and resolves privileges in memory from
+    * the static Role -> Privilege catalog (zero joins on permissions tables).
+    */
   override def getRolesAndPermissions(userId: UUID): Future[(Set[String], Set[String])] = {
     val rolesQ = (for {
       ur <- userRolesTable if ur.userId === userId
@@ -87,9 +90,22 @@ class SlickUserRepository @Inject() (
     }
   }
 
-  override def storeRefreshToken(userId: UUID, familyId: UUID, tokenHash: String, expiresAt: Instant): Future[UUID] = {
-    val id     = UUID.randomUUID()
-    val record = RefreshTokenRecord(id, userId, familyId, tokenHash, expiresAt, revokedAt = None, replacedBy = None)
+  override def storeRefreshToken(
+      userId: UUID,
+      familyId: UUID,
+      tokenHash: String,
+      expiresAt: Instant
+  ): Future[UUID] = {
+    val id = UUID.randomUUID()
+    val record = RefreshTokenRecord(
+      id,
+      userId,
+      familyId,
+      tokenHash,
+      expiresAt,
+      revokedAt = None,
+      replacedBy = None
+    )
     db.run(refreshTokensTable += record).map(_ => id)
   }
 
@@ -114,15 +130,14 @@ class SlickUserRepository @Inject() (
 
   // --- PostgreSQL-Native Plain SQL (FOR UPDATE row lock & JSONB audit) ---
 
-  /**
-   * Transactional refresh token rotation with reuse detection.
-   * Uses Plain SQL `SELECT ... FOR UPDATE` to serialize concurrent refresh attempts on the same token.
-   * Crucially, when reuse is detected, family revocation is COMMITTED (not rolled back).
-   */
+  /** Transactional refresh token rotation with reuse detection. Uses Plain SQL `SELECT ... FOR
+    * UPDATE` to serialize concurrent refresh attempts on the same token. Crucially, when reuse is
+    * detected, family revocation is COMMITTED (not rolled back).
+    */
   override def rotateRefreshToken(
-    oldTokenHash: String,
-    newTokenHash: String,
-    newExpiresAt: Instant
+      oldTokenHash: String,
+      newTokenHash: String,
+      newExpiresAt: Instant
   ): Future[RefreshRotationResult] = {
     val tx = for {
       tokenOpt <- sql"""
@@ -148,15 +163,26 @@ class SlickUserRepository @Inject() (
           DBIO.successful(RefreshRotationResult.InvalidOrExpired)
 
         case Some(tok) =>
-          val newId     = UUID.randomUUID()
-          val newRecord = RefreshTokenRecord(newId, tok.userId, tok.familyId, newTokenHash, newExpiresAt, None, None)
+          val newId = UUID.randomUUID()
+          val newRecord = RefreshTokenRecord(
+            newId,
+            tok.userId,
+            tok.familyId,
+            newTokenHash,
+            newExpiresAt,
+            None,
+            None
+          )
           for {
             _ <- refreshTokensTable += newRecord
             _ <- refreshTokensTable
-                   .filter(_.id === tok.id)
-                   .map(t => (t.revokedAt, t.replacedBy))
-                   .update((Some(Instant.now()), Some(newId)))
-            userOpt <- usersTable.filter(u => u.id === tok.userId && u.isActive === true).result.headOption
+              .filter(_.id === tok.id)
+              .map(t => (t.revokedAt, t.replacedBy))
+              .update((Some(Instant.now()), Some(newId)))
+            userOpt <- usersTable
+              .filter(u => u.id === tok.userId && u.isActive === true)
+              .result
+              .headOption
             res <- userOpt match {
               case None => DBIO.successful(RefreshRotationResult.InvalidOrExpired)
               case Some(user) =>
@@ -166,7 +192,12 @@ class SlickUserRepository @Inject() (
                 } yield r.name).result
                 rolesQ.map { rs =>
                   val roles = rs.toSet
-                  RefreshRotationResult.Rotated(user, roles, Role.privilegeCodesFor(roles), tok.familyId)
+                  RefreshRotationResult.Rotated(
+                    user,
+                    roles,
+                    Role.privilegeCodesFor(roles),
+                    tok.familyId
+                  )
                 }
             }
           } yield res

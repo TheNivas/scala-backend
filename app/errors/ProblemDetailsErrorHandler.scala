@@ -14,7 +14,11 @@ class ProblemDetailsErrorHandler @Inject() () extends HttpErrorHandler {
 
   implicit private val fieldErrorWrites: Writes[FieldError] = Json.writes[FieldError]
 
-  override def onClientError(request: RequestHeader, statusCode: Int, message: String): Future[Result] = {
+  override def onClientError(
+      request: RequestHeader,
+      statusCode: Int,
+      message: String
+  ): Future[Result] = {
     val requestId = request.headers.get("X-Request-ID").getOrElse(request.id.toString)
     val body = Json.obj(
       "type"      -> s"urn:problem:http-$statusCode",
@@ -42,8 +46,8 @@ class ProblemDetailsErrorHandler @Inject() () extends HttpErrorHandler {
   }
 
   def fromJsonErrors(
-    jsErrors: scala.collection.Seq[(JsPath, scala.collection.Seq[JsonValidationError])],
-    request: RequestHeader
+      jsErrors: scala.collection.Seq[(JsPath, scala.collection.Seq[JsonValidationError])],
+      request: RequestHeader
   ): Result = {
     val fields = jsErrors.flatMap { case (path, errs) =>
       val fieldName = path.toString().stripPrefix("/")

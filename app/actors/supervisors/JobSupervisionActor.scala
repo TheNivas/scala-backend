@@ -10,18 +10,17 @@ import scala.concurrent.duration._
 
 object JobSupervisionActor {
   final case class GetChild(
-    jobId: UUID,
-    jobActorType: JobEntityActor.JobActorType = JobEntityActor.NormalActor
+      jobId: UUID,
+      jobActorType: JobEntityActor.JobActorType = JobEntityActor.NormalActor
   )
 
-  /**
-   * Atomically resolves (or spawns) the child JobEntityActor and forwards the command
-   * in a single actor turn, eliminating any passivation race between GetChild and Ask.
-   */
+  /** Atomically resolves (or spawns) the child JobEntityActor and forwards the command in a single
+    * actor turn, eliminating any passivation race between GetChild and Ask.
+    */
   final case class ForwardToJob(
-    jobId: UUID,
-    jobActorType: JobEntityActor.JobActorType,
-    command: JobEntityActor.Command
+      jobId: UUID,
+      jobActorType: JobEntityActor.JobActorType,
+      command: JobEntityActor.Command
   )
 
   def props(jobRepository: JobRepository): Props =

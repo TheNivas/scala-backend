@@ -11,9 +11,9 @@ import scala.concurrent.Future
 
 @Singleton
 class OidcAuthController @Inject() (
-  cc: ControllerComponents,
-  oidcClient: OidcClient,
-  errorHandler: ProblemDetailsErrorHandler
+    cc: ControllerComponents,
+    oidcClient: OidcClient,
+    errorHandler: ProblemDetailsErrorHandler
 ) extends AbstractController(cc) {
 
   def login: Action[AnyContent] = Action {
@@ -21,11 +21,16 @@ class OidcAuthController @Inject() (
     Redirect(authReq.authorizationUrl)
   }
 
-  def callback(code: Option[String], state: Option[String]): Action[AnyContent] = Action.async { implicit req =>
-    (code, state) match {
-      case (Some(_), Some(_)) => Future.successful(Ok(Json.toJson(OidcStatusResponse("authenticated"))))
-      case _                  => Future.successful(errorHandler.toResult(AppError.ValidationError("Missing OIDC code or state"), req))
-    }
+  def callback(code: Option[String], state: Option[String]): Action[AnyContent] = Action.async {
+    implicit req =>
+      (code, state) match {
+        case (Some(_), Some(_)) =>
+          Future.successful(Ok(Json.toJson(OidcStatusResponse("authenticated"))))
+        case _ =>
+          Future.successful(
+            errorHandler.toResult(AppError.ValidationError("Missing OIDC code or state"), req)
+          )
+      }
   }
 
   def me: Action[AnyContent] = Action {

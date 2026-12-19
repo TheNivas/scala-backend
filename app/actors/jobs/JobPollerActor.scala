@@ -31,6 +31,34 @@ object JobPollerActor {
   case object StopPolling
 
   def props(
+      workerId: String,
+      leaseDurationSeconds: Int,
+      heartbeatIntervalSeconds: Int,
+      maxConcurrentJobs: Int,
+      batchSize: Int,
+      parallelism: Int,
+      jobRepository: JobRepository,
+      storageService: ObjectStorageService,
+      pipeline: JobStreamPipeline,
+      metrics: MetricsRegistry
+  )(implicit ec: ExecutionContext): Props =
+    Props(
+      new JobPollerActor(
+        workerId,
+        leaseDurationSeconds,
+        heartbeatIntervalSeconds,
+        maxConcurrentJobs,
+        batchSize,
+        parallelism,
+        jobRepository,
+        storageService,
+        pipeline,
+        metrics
+      )
+    )
+}
+
+class JobPollerActor(
     workerId: String,
     leaseDurationSeconds: Int,
     heartbeatIntervalSeconds: Int,
@@ -41,26 +69,6 @@ object JobPollerActor {
     storageService: ObjectStorageService,
     pipeline: JobStreamPipeline,
     metrics: MetricsRegistry
-  )(implicit ec: ExecutionContext): Props =
-    Props(
-      new JobPollerActor(
-        workerId, leaseDurationSeconds, heartbeatIntervalSeconds, maxConcurrentJobs,
-        batchSize, parallelism, jobRepository, storageService, pipeline, metrics
-      )
-    )
-}
-
-class JobPollerActor(
-  workerId: String,
-  leaseDurationSeconds: Int,
-  heartbeatIntervalSeconds: Int,
-  maxConcurrentJobs: Int,
-  batchSize: Int,
-  parallelism: Int,
-  jobRepository: JobRepository,
-  storageService: ObjectStorageService,
-  pipeline: JobStreamPipeline,
-  metrics: MetricsRegistry
 )(implicit ec: ExecutionContext)
     extends Actor
     with Timers
@@ -68,8 +76,9 @@ class JobPollerActor(
 
   import JobPollerActor._
 
-  private val activeJobs   = mutable.Map.empty[UUID, (UniqueKillSwitch, Cancellable)]
-  private val retryPolicy  = RetryPolicy(maxAttempts = 3, initialDelay = 5.seconds, maxDelay = 5.minutes)
+  private val activeJobs = mutable.Map.empty[UUID, (UniqueKillSwitch, Cancellable)]
+  private val retryPolicy =
+    RetryPolicy(maxAttempts = 3, initialDelay = 5.seconds, maxDelay = 5.minutes)
   private var shuttingDown   = false
   private var inFlightClaims = 0
 
@@ -86,7 +95,11 @@ class JobPollerActor(
   override def receive: Receive = {
     case PollTick if !shuttingDown && (activeJobs.size + inFlightClaims) < maxConcurrentJobs =>
       inFlightClaims += 1
-      jobRepository.claimNextJob(workerId, leaseDurationSeconds).map(JobClaimed).recover { case NonFatal(_) => JobClaimed(None) }.pipeTo(self)
+      jobRepository
+        .claimNextJob(workerId, leaseDurationSeconds)
+        .map(JobClaimed)
+        .recover { case NonFatal(_) => JobClaimed(None) }
+        .pipeTo(self)
 
     case ReapExpiredLeases =>
       jobRepository.requeueExpiredLeases().recover { case NonFatal(ex) =>
@@ -123,8 +136,17 @@ class JobPollerActor(
     case JobFinished(job, Left(ex)) =>
       cleanupJob(job.id)
       val retryable = !ex.isInstanceOf[InterruptedException] && job.attemptCount < job.maxAttempts
-      val nextRetry = if (retryable) Some(Instant.now().plusMillis(retryPolicy.nextDelay(job.attemptCount).toMillis)) else None
-      jobRepository.markFailedOrRequeue(job.id, workerId, job.version, Option(ex.getMessage).getOrElse("Unknown error"), nextRetry)
+      val nextRetry =
+        if (retryable)
+          Some(Instant.now().plusMillis(retryPolicy.nextDelay(job.attemptCount).toMillis))
+        else None
+      jobRepository.markFailedOrRequeue(
+        job.id,
+        workerId,
+        job.version,
+        Option(ex.getMessage).getOrElse("Unknown error"),
+        nextRetry
+      )
       if (!retryable) metrics.recordJobTerminal("FAILED")
 
     case StopPolling =>
@@ -133,19 +155,22 @@ class JobPollerActor(
   }
 
   /** Streams seamlessly from either Local disk or AWS S3 via ObjectStorageService.openSource(). */
-  private def startJobStream(job: BackgroundJob): Unit = {
+  private def startJobStream(job: BackgroundJob): Unit =
     storageService.openSource(job.inputReference) match {
       case Left(err) =>
         self ! JobFinished(job, Left(new IllegalArgumentException(err.detail)))
       case Right(byteSource) =>
         val lineSource = byteSource
-          .via(Framing.delimiter(ByteString("\n"), maximumFrameLength = 65536, allowTruncation = true))
+          .via(
+            Framing.delimiter(ByteString("\n"), maximumFrameLength = 65536, allowTruncation = true)
+          )
           .map(_.utf8String)
           .zipWithIndex
           .map { case (line, idx) => RawRecord(idx + 1, line) }
           .mapMaterializedValue(_ => akka.NotUsed)
 
-        val (killSwitch, doneF) = pipeline.runImportPipeline(job, workerId, lineSource, batchSize, parallelism)
+        val (killSwitch, doneF) =
+          pipeline.runImportPipeline(job, workerId, lineSource, batchSize, parallelism)
         val heartbeat = context.system.scheduler.scheduleWithFixedDelay(
           heartbeatIntervalSeconds.seconds,
           heartbeatIntervalSeconds.seconds,
@@ -160,12 +185,10 @@ class JobPollerActor(
           .recover { case NonFatal(ex) => JobFinished(job, Left(ex)) }
           .pipeTo(self)
     }
-  }
 
-  private def cleanupJob(jobId: UUID): Unit = {
+  private def cleanupJob(jobId: UUID): Unit =
     activeJobs.remove(jobId).foreach { case (_, hb) =>
       hb.cancel()
       metrics.decActiveJobs()
     }
-  }
 }

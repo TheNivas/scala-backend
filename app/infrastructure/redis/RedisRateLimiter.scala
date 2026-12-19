@@ -13,24 +13,24 @@ import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
 final case class RateLimitPolicy(
-  bucketKeyPrefix: String,
-  capacity: Int,
-  refillPerSecond: Double,
-  cost: Int = 1,
-  failClosed: Boolean = true
+    bucketKeyPrefix: String,
+    capacity: Int,
+    refillPerSecond: Double,
+    cost: Int = 1,
+    failClosed: Boolean = true
 )
 
 final case class RateLimitDecision(
-  allowed: Boolean,
-  remaining: Long,
-  retryAfterSeconds: Long
+    allowed: Boolean,
+    remaining: Long,
+    retryAfterSeconds: Long
 )
 
 @Singleton
 class RedisRateLimiter @Inject() (
-  config: Configuration,
-  metrics: MetricsRegistry,
-  lifecycle: ApplicationLifecycle
+    config: Configuration,
+    metrics: MetricsRegistry,
+    lifecycle: ApplicationLifecycle
 )(implicit ec: ExecutionContext) {
   private val logger = LoggerFactory.getLogger(getClass)
 
@@ -49,8 +49,10 @@ class RedisRateLimiter @Inject() (
 
   lifecycle.addStopHook { () =>
     Future {
-      try connection.close() catch { case NonFatal(_) => () }
-      try client.shutdown()  catch { case NonFatal(_) => () }
+      try connection.close()
+      catch { case NonFatal(_) => () }
+      try client.shutdown()
+      catch { case NonFatal(_) => () }
     }
   }
 
@@ -94,12 +96,18 @@ class RedisRateLimiter @Inject() (
 
   def check(subjectKey: String, policy: RateLimitPolicy): Future[RateLimitDecision] = {
     val redisKey = s"rl:${policy.bucketKeyPrefix}:$subjectKey"
-    val args     = Array(policy.capacity.toString, policy.refillPerSecond.toString, policy.cost.toString)
+    val args =
+      Array(policy.capacity.toString, policy.refillPerSecond.toString, policy.cost.toString)
 
-    try {
+    try
       connection
         .async()
-        .eval[java.util.List[Long]](TokenBucketLua, ScriptOutputType.MULTI, Array(redisKey), args: _*)
+        .eval[java.util.List[Long]](
+          TokenBucketLua,
+          ScriptOutputType.MULTI,
+          Array(redisKey),
+          args: _*
+        )
         .asScala
         .map { res =>
           val allowed    = res.get(0) == 1L
@@ -110,27 +118,40 @@ class RedisRateLimiter @Inject() (
           RateLimitDecision(allowed, remaining, retryAfter)
         }
         .recover { case NonFatal(ex) =>
-          logger.error(s"Redis rate limiter failure for policy=${policy.bucketKeyPrefix}: ${ex.getMessage}")
+          logger.error(
+            s"Redis rate limiter failure for policy=${policy.bucketKeyPrefix}: ${ex.getMessage}"
+          )
           metrics.recordRedisError()
-          if (policy.failClosed) RateLimitDecision(allowed = false, remaining = 0, retryAfterSeconds = 5)
-          else RateLimitDecision(allowed = true, remaining = policy.capacity.toLong, retryAfterSeconds = 0)
+          if (policy.failClosed)
+            RateLimitDecision(allowed = false, remaining = 0, retryAfterSeconds = 5)
+          else
+            RateLimitDecision(
+              allowed = true,
+              remaining = policy.capacity.toLong,
+              retryAfterSeconds = 0
+            )
         }
-    } catch {
+    catch {
       case NonFatal(ex) =>
         logger.error(s"Redis connection unavailable: ${ex.getMessage}")
         metrics.recordRedisError()
         val decision =
-          if (policy.failClosed) RateLimitDecision(allowed = false, remaining = 0, retryAfterSeconds = 5)
-          else RateLimitDecision(allowed = true, remaining = policy.capacity.toLong, retryAfterSeconds = 0)
+          if (policy.failClosed)
+            RateLimitDecision(allowed = false, remaining = 0, retryAfterSeconds = 5)
+          else
+            RateLimitDecision(
+              allowed = true,
+              remaining = policy.capacity.toLong,
+              retryAfterSeconds = 0
+            )
         Future.successful(decision)
     }
   }
 
-  def ping(): Future[Boolean] = {
-    try {
+  def ping(): Future[Boolean] =
+    try
       connection.async().ping().asScala.map(_ == "PONG").recover { case NonFatal(_) => false }
-    } catch {
+    catch {
       case NonFatal(_) => Future.successful(false)
     }
-  }
 }
