@@ -1,0 +1,98 @@
+###
+#  summary: Submit asynchronous background job
+#  description: Persists a QUEUED job in PostgreSQL (idempotent per ownerId + idempotencyKey). Requires permission 'jobs:submit'.
+#  consumes:
+#    - application/json
+#  produces:
+#    - application/json
+#  parameters:
+#    - name: body
+#      description: Job submission payload
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.SubmitJobRequest'
+#  responses:
+#    202:
+#      description: Job accepted for asynchronous processing
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.JobAcceptedResponse'
+#    409:
+#      description: Duplicate idempotencyKey
+#    429:
+#      description: Rate limit exceeded
+###
+POST    /                             com.platform.controllers.JobController.submit
+
+###
+#  summary: List background jobs
+#  description: Paginated job list scoped to owner unless principal holds 'jobs:read:any'.
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Paginated jobs
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.JobListResponse'
+###
+GET     /                             com.platform.controllers.JobController.list(status: Option[String], limit: Int ?= 20, offset: Int ?= 0)
+
+###
+#  summary: Get job details
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Job metadata
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.JobResponse'
+#    404:
+#      description: Job not found
+###
+GET     /:id                          com.platform.controllers.JobController.get(id: java.util.UUID)
+
+###
+#  summary: Get job progress
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Durable job progress counters
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.JobProgressResponse'
+###
+GET     /:id/progress                 com.platform.controllers.JobController.progress(id: java.util.UUID)
+
+###
+#  summary: Cancel active or queued job
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Job cancelled
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.JobStatusActionResponse'
+###
+POST    /:id/cancel                   com.platform.controllers.JobController.cancel(id: java.util.UUID)
+
+###
+#  summary: Retry failed job
+#  produces:
+#    - application/json
+#  responses:
+#    202:
+#      description: Job requeued
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.JobStatusActionResponse'
+###
+POST    /:id/retry                    com.platform.controllers.JobController.retry(id: java.util.UUID)
+
+###
+#  summary: List per-record job errors
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Paginated record validation errors
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.JobErrorListResponse'
+###
+GET     /:id/errors                   com.platform.controllers.JobController.errors(id: java.util.UUID, limit: Int ?= 50, offset: Int ?= 0)
