@@ -1,0 +1,158 @@
+###
+#  summary: Generate presigned single-part upload URL
+#  description: Issues an AWS S3 Presigned PUT URL (provider=s3) or HMAC-SHA256 Local PUT URL (provider=local).
+#  consumes:
+#    - application/json
+#  produces:
+#    - application/json
+#  parameters:
+#    - name: body
+#      description: Upload metadata
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.PresignUploadRequest'
+#  responses:
+#    201:
+#      description: Presigned upload ticket
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.PresignUploadResponse'
+###
+POST    /presign                                     com.platform.controllers.UploadController.createPresignedUrl
+
+###
+#  summary: Stream file content to local presigned URL
+#  description: Constant-time HMAC verification -> Akka Streams FileIO.toPath (O(1) heap) + streaming SHA-256.
+#  consumes:
+#    - application/octet-stream
+#    - text/csv
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: File uploaded
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.UploadedContentResponse'
+###
+PUT     /:uploadId/content                           com.platform.controllers.UploadController.uploadContent(uploadId: java.util.UUID, expires: Long, sig: String)
+
+###
+#  summary: Finalize presigned single-part upload
+#  description: Verifies S3 HeadObject (or local SHA-256) and transitions upload to READY.
+#  consumes:
+#    - application/json
+#  produces:
+#    - application/json
+#  parameters:
+#    - name: body
+#      description: Optional checksum verification
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.CompleteUploadRequest'
+#  responses:
+#    200:
+#      description: Upload ready for job ingestion
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.UploadReadyResponse'
+###
+POST    /:uploadId/complete                          com.platform.controllers.UploadController.completeUpload(uploadId: java.util.UUID)
+
+###
+#  summary: Direct streaming upload (<= 100 MiB)
+#  description: Streams raw body with O(1) heap, computes SHA-256, persists to S3 PutObject or Local disk, returns READY.
+#  consumes:
+#    - application/octet-stream
+#    - text/csv
+#  produces:
+#    - application/json
+#  responses:
+#    201:
+#      description: Direct upload complete and ready
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.UploadReadyResponse'
+###
+POST    /direct                                      com.platform.controllers.UploadController.directUpload(filename: String)
+
+###
+#  summary: Initiate multipart upload (100 MiB - 5 TiB)
+#  description: Creates S3 CreateMultipartUpload (or local session) for parallel resumable chunked uploads.
+#  consumes:
+#    - application/json
+#  produces:
+#    - application/json
+#  parameters:
+#    - name: body
+#      description: Multipart session metadata
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.InitiateMultipartRequest'
+#  responses:
+#    201:
+#      description: Multipart session initiated
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.InitiateMultipartResponse'
+###
+POST    /multipart/initiate                          com.platform.controllers.UploadController.initiateMultipart
+
+###
+#  summary: Presign multipart chunk URL (partNumber 1..10000)
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Presigned part PUT URL
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.PresignPartResponse'
+###
+POST    /multipart/:uploadId/parts/:partNumber/presign com.platform.controllers.UploadController.presignMultipartPart(uploadId: java.util.UUID, partNumber: Int)
+
+###
+#  summary: Local streaming receiver for a multipart chunk
+#  consumes:
+#    - application/octet-stream
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Part stored with ETag header
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.UploadPartResponse'
+###
+PUT     /multipart/:uploadId/parts/:partNumber       com.platform.controllers.UploadController.uploadMultipartPart(uploadId: java.util.UUID, partNumber: Int, expires: Long, sig: String)
+
+###
+#  summary: Complete multipart upload
+#  description: Calls S3 CompleteMultipartUpload with ordered (partNumber, etag) pairs or assembles local parts.
+#  consumes:
+#    - application/json
+#  produces:
+#    - application/json
+#  parameters:
+#    - name: body
+#      description: Ordered list of uploaded parts and ETags
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.CompleteMultipartRequest'
+#  responses:
+#    200:
+#      description: Multipart upload assembled and ready
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.UploadReadyResponse'
+###
+POST    /multipart/:uploadId/complete                com.platform.controllers.UploadController.completeMultipart(uploadId: java.util.UUID)
+
+###
+#  summary: Abort multipart upload
+#  description: Calls S3 AbortMultipartUpload or deletes local part chunks and marks ABORTED.
+#  responses:
+#    204:
+#      description: Multipart upload aborted
+###
+POST    /multipart/:uploadId/abort                   com.platform.controllers.UploadController.abortMultipart(uploadId: java.util.UUID)
+
+###
+#  summary: Get upload metadata & status
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Upload record details
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.UploadDetailsResponse'
+###
+GET     /:uploadId                                   com.platform.controllers.UploadController.getUpload(uploadId: java.util.UUID)
