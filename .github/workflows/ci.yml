@@ -1,0 +1,26 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: sbt
+      - name: Check formatting
+        run: sbt scalafmtCheckAll
+      - name: Compile and test
+        run: sbt clean compile Test/compile test
+      - name: Build Docker image
+        run: docker build -t scala-backend-platform:ci .

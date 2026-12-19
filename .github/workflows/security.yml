@@ -1,0 +1,19 @@
+name: Security
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  trivy-fs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          format: sarif
+          output: trivy-results.sarif
