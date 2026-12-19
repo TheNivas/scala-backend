@@ -5,7 +5,7 @@ version      := "1.2.0"
 lazy val root = (project in file("."))
   .enablePlugins(PlayScala)
   .settings(
-    scalaVersion := "2.13.16",
+    scalaVersion := "2.13.18",
     scalacOptions ++= Seq(
       "-deprecation",
       "-feature",
