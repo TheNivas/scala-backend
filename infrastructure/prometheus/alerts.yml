@@ -1,0 +1,17 @@
+groups:
+  - name: scala-backend-platform
+    rules:
+      - alert: HighHttp5xxRate
+        expr: rate(platform_http_requests_total{status_class="5xx"}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Elevated HTTP 5xx error rate on scala-backend-platform"
+      - alert: RedisErrorsDetected
+        expr: increase(platform_redis_errors_total[5m]) > 5
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis dependency errors detected"
