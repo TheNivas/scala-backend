@@ -1,0 +1,130 @@
+###
+#  summary: Register API user
+#  description: Creates a new user with BCrypt (cost 12) password hash and default 'user' role. Rate limited by IP (fail-closed).
+#  consumes:
+#    - application/json
+#  produces:
+#    - application/json
+#  parameters:
+#    - name: body
+#      description: User registration credentials
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.RegisterRequest'
+#  responses:
+#    201:
+#      description: User registered
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.RegisterResponse'
+#    409:
+#      description: Email already registered
+#    429:
+#      description: Rate limit exceeded
+###
+POST    /register                     com.platform.controllers.AuthController.register
+
+###
+#  summary: Credential login
+#  description: Authenticates email/password and issues short-lived JWT access token + opaque rotating refresh token.
+#  consumes:
+#    - application/json
+#  produces:
+#    - application/json
+#  parameters:
+#    - name: body
+#      description: Login credentials
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.LoginRequest'
+#  responses:
+#    200:
+#      description: Authenticated
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.TokenResponse'
+#    401:
+#      description: Invalid credentials
+#    429:
+#      description: Rate limit exceeded
+###
+POST    /login                        com.platform.controllers.AuthController.login
+
+###
+#  summary: Rotate refresh token
+#  description: Transactional single-use refresh token rotation with reuse detection and full token-family revocation.
+#  consumes:
+#    - application/json
+#  produces:
+#    - application/json
+#  parameters:
+#    - name: body
+#      description: Active refresh token
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.RefreshRequest'
+#  responses:
+#    200:
+#      description: Rotated token pair
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.TokenResponse'
+#    401:
+#      description: Token expired, invalid, or reuse detected
+###
+POST    /refresh                      com.platform.controllers.AuthController.refresh
+
+###
+#  summary: Logout API session
+#  description: Revokes all active refresh tokens for the authenticated principal.
+#  responses:
+#    204:
+#      description: Logged out
+#    401:
+#      description: Unauthorized
+###
+POST    /logout                       com.platform.controllers.AuthController.logout
+
+###
+#  summary: Current authenticated principal
+#  description: Returns userId, email, roles, and permissions resolved from the Bearer JWT.
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Authenticated principal
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.PrincipalResponse'
+#    401:
+#      description: Unauthorized
+###
+GET     /me                           com.platform.controllers.AuthController.me
+
+###
+#  summary: Logout all devices
+#  description: Revokes all active Redis sessions and PostgreSQL refresh tokens across every device.
+#  responses:
+#    204:
+#      description: All sessions revoked
+#    401:
+#      description: Unauthorized
+###
+POST    /logout-all                   com.platform.controllers.AuthController.logoutAll
+
+###
+#  summary: List active sessions
+#  description: Lists all active device sessions for the authenticated user from Redis (with clientIp, userAgent, current flag).
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Active user sessions
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.SessionsListResponse'
+###
+GET     /sessions                     com.platform.controllers.AuthController.listSessions
+
+###
+#  summary: Revoke a specific device session
+#  description: Deletes the target session from Redis and revokes its refresh-token family in PostgreSQL.
+#  responses:
+#    204:
+#      description: Session revoked
+#    404:
+#      description: Session not found
+###
+DELETE  /sessions/:sessionId          com.platform.controllers.AuthController.revokeSession(sessionId: java.util.UUID)
