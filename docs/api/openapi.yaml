@@ -1,0 +1,45 @@
+openapi: 3.0.3
+info:
+  title: Scala Backend Platform API
+  version: 1.0.0
+  description: Production-grade Scala 2.13 / Play 2.9 modular monolith API.
+servers:
+  - url: http://localhost:9000
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /health:
+    get:
+      summary: Liveness probe
+      responses:
+        '200':
+          description: Application is alive
+  /ready:
+    get:
+      summary: Readiness probe
+      responses:
+        '200':
+          description: Application and dependencies are ready
+        '503':
+          description: Dependency unavailable
+  /api/v1/jobs:
+    post:
+      summary: Submit asynchronous background job
+      security:
+        - bearerAuth: []
+      responses:
+        '202':
+          description: Job accepted
+        '429':
+          description: Rate limit exceeded
+    get:
+      summary: List background jobs
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Paginated job list
