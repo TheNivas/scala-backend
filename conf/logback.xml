@@ -1,0 +1,83 @@
+<configuration>
+  <property name="LOG_DIR" value="${PLATFORM_LOG_DIR:-logs}" />
+
+  <!-- 1. Dedicated Access Log (every HTTP request with clientIp, method, path, status, duration, traceId, spanId) -->
+  <appender name="ACCESS_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_DIR}/access.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_DIR}/access.%d{yyyy-MM-dd}.log</fileNamePattern>
+      <maxHistory>14</maxHistory>
+    </rollingPolicy>
+    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+      <includeMdcKeyName>clientIp</includeMdcKeyName>
+      <includeMdcKeyName>requestId</includeMdcKeyName>
+      <includeMdcKeyName>traceId</includeMdcKeyName>
+      <includeMdcKeyName>spanId</includeMdcKeyName>
+      <customFields>{"service":"scala-backend-platform","logType":"access"}</customFields>
+    </encoder>
+  </appender>
+
+  <!-- 2. Application Log (all non-access application & framework logs) -->
+  <appender name="APPLICATION_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_DIR}/application.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_DIR}/application.%d{yyyy-MM-dd}.log</fileNamePattern>
+      <maxHistory>14</maxHistory>
+    </rollingPolicy>
+    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+      <includeMdcKeyName>clientIp</includeMdcKeyName>
+      <includeMdcKeyName>requestId</includeMdcKeyName>
+      <includeMdcKeyName>traceId</includeMdcKeyName>
+      <includeMdcKeyName>spanId</includeMdcKeyName>
+      <includeMdcKeyName>jobId</includeMdcKeyName>
+      <customFields>{"service":"scala-backend-platform","logType":"application"}</customFields>
+    </encoder>
+  </appender>
+
+  <!-- 3. Error Log (ERROR-level events only for rapid triage & alerting) -->
+  <appender name="ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${LOG_DIR}/error.log</file>
+    <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+      <level>ERROR</level>
+    </filter>
+    <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+      <fileNamePattern>${LOG_DIR}/error.%d{yyyy-MM-dd}.log</fileNamePattern>
+      <maxHistory>30</maxHistory>
+    </rollingPolicy>
+    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+      <includeMdcKeyName>clientIp</includeMdcKeyName>
+      <includeMdcKeyName>requestId</includeMdcKeyName>
+      <includeMdcKeyName>traceId</includeMdcKeyName>
+      <includeMdcKeyName>spanId</includeMdcKeyName>
+      <includeMdcKeyName>jobId</includeMdcKeyName>
+      <customFields>{"service":"scala-backend-platform","logType":"error"}</customFields>
+    </encoder>
+  </appender>
+
+  <!-- Stdout JSON for Docker / Kubernetes log collectors -->
+  <appender name="STDOUT_JSON" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+      <includeMdcKeyName>clientIp</includeMdcKeyName>
+      <includeMdcKeyName>requestId</includeMdcKeyName>
+      <includeMdcKeyName>traceId</includeMdcKeyName>
+      <includeMdcKeyName>spanId</includeMdcKeyName>
+      <includeMdcKeyName>jobId</includeMdcKeyName>
+      <customFields>{"service":"scala-backend-platform"}</customFields>
+    </encoder>
+  </appender>
+
+  <!-- Dedicated access logger: additivity="false" ensures access entries go ONLY to access.log (not application.log) -->
+  <logger name="access" level="INFO" additivity="false">
+    <appender-ref ref="ACCESS_FILE" />
+  </logger>
+
+  <logger name="play" level="INFO" />
+  <logger name="com.platform" level="INFO" />
+  <logger name="slick.jdbc.JdbcBackend.statement" level="WARN" />
+
+  <root level="WARN">
+    <appender-ref ref="APPLICATION_FILE" />
+    <appender-ref ref="ERROR_FILE" />
+    <appender-ref ref="STDOUT_JSON" />
+  </root>
+</configuration>

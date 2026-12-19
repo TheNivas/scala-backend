@@ -1,0 +1,40 @@
+###
+#  summary: Liveness probe
+#  description: Returns UP whenever the Play/JVM process is alive. Never fails on downstream DB/Redis outages.
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: Application is alive
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.HealthResponse'
+###
+GET     /health                       com.platform.controllers.HealthController.health
+
+###
+#  summary: Readiness probe
+#  description: Checks PostgreSQL (SELECT 1) and Redis (PING) connectivity before accepting traffic.
+#  produces:
+#    - application/json
+#  responses:
+#    200:
+#      description: All required dependencies are healthy
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.ReadinessResponse'
+#    503:
+#      description: One or more dependencies are unavailable
+#      schema:
+#        $ref: '#/components/schemas/com.platform.api.dto.ReadinessResponse'
+###
+GET     /ready                        com.platform.controllers.HealthController.ready
+
+###
+#  summary: Prometheus metrics endpoint
+#  description: Exposes Prometheus 0.0.4 metrics for HTTP latency, rate limits, Redis errors, jobs, and JVM hotspot.
+#  produces:
+#    - text/plain
+#  responses:
+#    200:
+#      description: Prometheus exposition text
+###
+GET     /metrics                      com.platform.controllers.MetricsController.metrics

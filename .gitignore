@@ -1,0 +1,11 @@
+target/
+project/target/
+project/project/
+.bsp/
+.idea/
+.vscode/
+*.iml
+.env
+*.log
+logs/
+RUNNING_PID

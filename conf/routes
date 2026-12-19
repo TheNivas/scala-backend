@@ -1,0 +1,12 @@
+# ==============================================================================
+# Root Router — Scala Backend Platform (Modular Play Sub-Routers)
+# Each bounded context owns its own `.routes` file with full API contracts:
+# Summary, Description, Auth/RBAC, Rate Limit, Input Entity, Output Entity, Errors.
+# ==============================================================================
+
+->      /                             health.Routes
+->      /api/v1/auth                  auth.Routes
+->      /auth/oidc                    oidc.Routes
+->      /api/v1/admin                 admin.Routes
+->      /api/v1/jobs                  jobs.Routes
+->      /api/v1/uploads               uploads.Routes
